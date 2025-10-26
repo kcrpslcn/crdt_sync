@@ -25,7 +25,7 @@ typedef ServerOnConnect = void Function(CrdtSync crdtSync, Object? customData);
 ///
 /// See [CrdtSync.server] for a description of the remaining parameters.
 Future<void> listen(
-  Crdt crdt,
+  FutureOr<Crdt> Function(HttpRequest request) crdt,
   int port, {
   Duration? pingInterval = defaultPingInterval,
   ServerHandshakeDataBuilder? handshakeDataBuilder,
@@ -49,7 +49,7 @@ Future<void> listen(
     onConnecting?.call(request);
     try {
       await upgrade(
-        crdt,
+        await crdt(request),
         request,
         pingInterval: pingInterval,
         handshakeDataBuilder: handshakeDataBuilder,

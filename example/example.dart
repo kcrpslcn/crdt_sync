@@ -24,7 +24,7 @@ Future<void> main(List<String> args) async {
   if (args.isEmpty) {
     // ignore: unawaited_futures
     listen(
-      crdt,
+      (_) => crdt,
       8080,
       handshakeDataBuilder: (_, __) => {'name': author},
       onConnecting: (request) => print(

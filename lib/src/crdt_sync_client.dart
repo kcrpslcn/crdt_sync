@@ -1,8 +1,9 @@
 import 'dart:async';
+import 'dart:io' as io;
 import 'dart:math';
 
 import 'package:crdt/crdt.dart';
-import 'package:web_socket_channel/web_socket_channel.dart';
+import 'package:web_socket_channel/io.dart';
 
 import 'crdt_sync.dart';
 
@@ -24,6 +25,7 @@ class CrdtSyncClient {
   final OnChangeset? onChangesetReceived;
   final OnChangeset? onChangesetSent;
   final bool verbose;
+  final Map<String, String>? headers;
 
   CrdtSync? _crdtSync;
 
@@ -59,12 +61,13 @@ class CrdtSyncClient {
     this.onChangesetReceived,
     this.onChangesetSent,
     this.verbose = false,
+    this.headers,
   }) : assert({'ws', 'wss'}.contains(uri.scheme));
 
   /// Start trying to connect to [uri].
   /// The client will continuously try to connect using exponential backoff
   /// until it succeeds.
-  void connect() async {
+  Future<void> connect() async {
     if (_state != SocketState.disconnected) return;
     _onlineMode = true;
     _reconnectTimer?.cancel();
@@ -73,11 +76,15 @@ class CrdtSyncClient {
     onConnecting?.call();
 
     try {
-      final socket = WebSocketChannel.connect(uri);
-      await socket.ready;
+      final socket = await io.WebSocket.connect(
+        uri.toString(),
+        headers: headers,
+      );
+      final channel = IOWebSocketChannel(socket);
+      await channel.ready;
       _crdtSync = CrdtSync.client(
         crdt,
-        socket,
+        channel,
         handshakeDataBuilder: handshakeDataBuilder,
         changesetBuilder: changesetBuilder,
         validateRecord: validateRecord,

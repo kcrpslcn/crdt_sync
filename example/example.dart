@@ -51,6 +51,7 @@ Future<void> main(List<String> args) async {
       onDisconnect: (nodeId, code, reason) =>
           print('Disconnected from $remoteAuthor ($code $reason)'),
       // verbose: true,
+      // ignore: unawaited_futures
     ).connect();
   }
 

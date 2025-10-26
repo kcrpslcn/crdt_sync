@@ -39,9 +39,11 @@ Future<void> listen(
   OnChangeset? onChangesetSent,
   void Function(Object error, HttpRequest request)? onUpgradeError,
   bool verbose = false,
+  dynamic address,
 }) async {
-  final server = await HttpServer.bind(InternetAddress.loopbackIPv4, port);
-  if (verbose) print('Listening on localhost:${server.port}');
+  address ??= InternetAddress.loopbackIPv4;
+  final server = await HttpServer.bind(address, port);
+  if (verbose) print('Listening on ${server.address}:${server.port}');
 
   await for (HttpRequest request in server) {
     onConnecting?.call(request);

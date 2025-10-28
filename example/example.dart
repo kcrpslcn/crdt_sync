@@ -14,11 +14,11 @@ import 'package:uuid/uuid.dart';
 Future<void> main(List<String> args) async {
   final crdt = MapCrdt(['chat']);
 
-  print('Welcome to CRDT Chat.');
+  crdtSyncLog.i('Welcome to CRDT Chat.');
   stdout.write('Your name: ');
   final author = stdin.readLineSync()?.trim();
 
-  print('Hi $author. Type anything to send a message.');
+  crdtSyncLog.i('Hi $author. Type anything to send a message.');
 
   late String remoteAuthor;
   if (args.isEmpty) {
@@ -27,14 +27,14 @@ Future<void> main(List<String> args) async {
       crdt,
       8080,
       handshakeDataBuilder: (_, __) => {'name': author},
-      onConnecting: (request) => print(
+      onConnecting: (request) => crdtSyncLog.i(
           'Incoming connection from ${request.connectionInfo?.remoteAddress.address}'),
       onConnect: (crdtSync, peerData) {
         remoteAuthor = (peerData as Map)['name'];
-        print('Client joined: $remoteAuthor');
+        crdtSyncLog.i('Client joined: $remoteAuthor');
       },
       onDisconnect: (peerId, code, reason) =>
-          print('Client left: $remoteAuthor'),
+          crdtSyncLog.i('Client left: $remoteAuthor'),
       // verbose: true,
     );
   } else {
@@ -43,13 +43,13 @@ Future<void> main(List<String> args) async {
       crdt,
       Uri.parse('ws://${args.first}'),
       handshakeDataBuilder: () => {'name': author},
-      onConnecting: () => print('Connecting…'),
+      onConnecting: () => crdtSyncLog.i('Connecting…'),
       onConnect: (nodeId, info) {
         remoteAuthor = (info as Map)['name'];
-        print('Connected to $remoteAuthor');
+        crdtSyncLog.i('Connected to $remoteAuthor');
       },
       onDisconnect: (nodeId, code, reason) =>
-          print('Disconnected from $remoteAuthor ($code $reason)'),
+          crdtSyncLog.i('Disconnected from $remoteAuthor ($code $reason)'),
       // verbose: true,
     ).connect();
   }
@@ -59,7 +59,7 @@ Future<void> main(List<String> args) async {
       final records = crdt.getChangeset(modifiedOn: e.hlc)['chat']!;
       for (final record in records) {
         final message = record['value'] as Map<String, dynamic>;
-        print('[${message['author']}] ${message['line']}');
+        crdtSyncLog.i('[${message['author']}] ${message['line']}');
       }
     },
   );

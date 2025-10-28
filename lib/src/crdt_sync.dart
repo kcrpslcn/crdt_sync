@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:crdt/crdt.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
+import 'logger.dart';
 import 'sync_socket.dart';
 
 typedef ClientHandshakeDataBuilder = FutureOr<Object>? Function();
@@ -34,7 +35,6 @@ class CrdtSync {
   final OnDisconnect? onDisconnect;
   final OnChangeset? onChangesetReceived;
   final OnChangeset? onChangesetSent;
-  final bool verbose;
 
   late final SyncSocket _syncSocket;
   String? _peerId;
@@ -81,6 +81,7 @@ class CrdtSync {
     OnDisconnect? onDisconnect,
     OnChangeset? onChangesetReceived,
     OnChangeset? onChangesetSent,
+    @Deprecated('The logger now handles verbosity. This parameter is ignored.')
     bool verbose = false,
   }) : this._(
           crdt,
@@ -94,7 +95,6 @@ class CrdtSync {
           onDisconnect: onDisconnect,
           onChangesetReceived: onChangesetReceived,
           onChangesetSent: onChangesetSent,
-          verbose: verbose,
         );
 
   /// Takes an established [WebSocket] connection to start synchronizing with
@@ -119,6 +119,7 @@ class CrdtSync {
     OnDisconnect? onDisconnect,
     OnChangeset? onChangesetReceived,
     OnChangeset? onChangesetSent,
+    @Deprecated('The logger now handles verbosity. This parameter is ignored.')
     bool verbose = false,
   }) : this._(
           crdt,
@@ -132,7 +133,6 @@ class CrdtSync {
           onDisconnect: onDisconnect,
           onChangesetReceived: onChangesetReceived,
           onChangesetSent: onChangesetSent,
-          verbose: verbose,
         );
 
   CrdtSync._(
@@ -148,7 +148,6 @@ class CrdtSync {
     required this.onDisconnect,
     required this.onChangesetReceived,
     required this.onChangesetSent,
-    required this.verbose,
   })  : changesetBuilder = changesetBuilder ?? crdt.getChangeset,
         assert((isClient && serverHandshakeDataBuilder == null) ||
             (!isClient && clientHandshakeDataBuilder == null)) {
@@ -166,7 +165,6 @@ class CrdtSync {
         if (_peerId != null) onDisconnect?.call(_peerId!, code, reason);
       },
       onChangeset: _mergeChangeset,
-      verbose: verbose,
     );
 
     try {
@@ -194,10 +192,10 @@ class CrdtSync {
         modifiedAfter: handshake.lastModified,
       ));
       _sendChangeset(changeset);
-    } catch (e, st) {
+    } catch (e, s) {
       await localSubscription?.cancel();
       await _syncSocket.close();
-      _logException(e, st);
+      crdtSyncLog.e('Error during sync: $e', stackTrace: s);
     }
   }
 
@@ -269,12 +267,8 @@ class CrdtSync {
         _peerId!, changeset.map((key, value) => MapEntry(key, value.length)));
     try {
       await crdt.merge(changeset);
-    } catch (e, st) {
-      _logException(e, st);
+    } catch (e, s) {
+      crdtSyncLog.e('Failed to merge changeset: $e', stackTrace: s);
     }
-  }
-
-  void _logException(Object error, StackTrace st) {
-    print(verbose ? '$error\n$st' : '$error');
   }
 }

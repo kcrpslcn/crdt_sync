@@ -5,3 +5,4 @@ linter:
     prefer_single_quotes: true
     unawaited_futures: true
     prefer_relative_imports: true
+    avoid_print: true

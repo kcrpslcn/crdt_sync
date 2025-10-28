@@ -6,6 +6,7 @@ import 'package:crdt/crdt.dart';
 import 'package:web_socket_channel/io.dart';
 
 import 'crdt_sync.dart';
+import 'logger.dart';
 
 const _minDelay = 2; // In seconds. Minimum is 2 because 1² = 1.
 const _maxDelay = 10;
@@ -24,7 +25,6 @@ class CrdtSyncClient {
   final OnDisconnect? onDisconnect;
   final OnChangeset? onChangesetReceived;
   final OnChangeset? onChangesetSent;
-  final bool verbose;
   final Map<String, String>? headers;
 
   CrdtSync? _crdtSync;
@@ -60,7 +60,8 @@ class CrdtSyncClient {
     this.onDisconnect,
     this.onChangesetReceived,
     this.onChangesetSent,
-    this.verbose = false,
+    @Deprecated('The logger now handles verbosity. This parameter is ignored.')
+    bool verbose = false,
     this.headers,
   }) : assert({'ws', 'wss'}.contains(uri.scheme));
 
@@ -102,10 +103,9 @@ class CrdtSyncClient {
           _crdtSync = null;
           _maybeReconnect();
         },
-        verbose: verbose,
       );
-    } catch (e) {
-      _log('$e');
+    } catch (e, s) {
+      crdtSyncLog.e('Failed to connect to server: $e', stackTrace: s);
       _setState(SocketState.disconnected);
       _maybeReconnect();
     }
@@ -138,6 +138,6 @@ class CrdtSyncClient {
   }
 
   void _log(String msg) {
-    if (verbose) print(msg);
+    crdtSyncLog.t(msg);
   }
 }

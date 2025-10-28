@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:crdt/crdt.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
+import 'logger.dart';
+
 typedef Handshake = ({
   String nodeId,
   Hlc lastModified,
@@ -14,7 +16,6 @@ class SyncSocket {
   final WebSocketChannel socket;
   final void Function(int? code, String? reason) onDisconnect;
   final void Function(CrdtChangeset changeset) onChangeset;
-  final bool verbose;
 
   late final StreamSubscription _subscription;
 
@@ -30,7 +31,6 @@ class SyncSocket {
     String localNodeId, {
     required this.onDisconnect,
     required this.onChangeset,
-    required this.verbose,
   }) {
     _subscription = socket.stream.map((e) => jsonDecode(e)).listen(
       (message) async {
@@ -61,8 +61,8 @@ class SyncSocket {
     _log('⬆️ $data');
     try {
       socket.sink.add(jsonEncode(data));
-    } catch (e, st) {
-      _log('$e\n$st');
+    } catch (e, s) {
+      crdtSyncLog.e('Failed to send data: $e', stackTrace: s);
       close(4000, '$e');
     }
   }
@@ -92,6 +92,6 @@ class SyncSocket {
   }
 
   void _log(String msg) {
-    if (verbose) print(msg);
+    crdtSyncLog.t(msg);
   }
 }

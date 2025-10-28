@@ -5,6 +5,7 @@ import 'package:crdt/crdt.dart';
 import 'package:web_socket_channel/io.dart';
 
 import 'crdt_sync.dart';
+import 'logger.dart';
 
 const defaultPingInterval = Duration(seconds: 20);
 
@@ -38,12 +39,13 @@ Future<void> listen(
   OnChangeset? onChangesetReceived,
   OnChangeset? onChangesetSent,
   void Function(Object error, HttpRequest request)? onUpgradeError,
+  @Deprecated('The logger now handles verbosity. This parameter is ignored.')
   bool verbose = false,
   dynamic address,
 }) async {
   address ??= InternetAddress.loopbackIPv4;
   final server = await HttpServer.bind(address, port);
-  if (verbose) print('Listening on ${server.address}:${server.port}');
+  if (verbose) crdtSyncLog.i('Listening on ${server.address}:${server.port}');
 
   await for (HttpRequest request in server) {
     onConnecting?.call(request);
@@ -60,10 +62,9 @@ Future<void> listen(
         onDisconnect: onDisconnect,
         onChangesetReceived: onChangesetReceived,
         onChangesetSent: onChangesetSent,
-        verbose: verbose,
       );
-    } catch (e) {
-      if (verbose) print(e);
+    } catch (e, s) {
+      crdtSyncLog.e('Failed to upgrade connection: $e', stackTrace: s);
       onUpgradeError?.call(e, request);
     }
   }
@@ -85,6 +86,7 @@ Future<void> upgrade(
   OnDisconnect? onDisconnect,
   OnChangeset? onChangesetReceived,
   OnChangeset? onChangesetSent,
+  @Deprecated('The logger now handles verbosity. This parameter is ignored.')
   bool verbose = false,
 }) async {
   final webSocket =
@@ -102,6 +104,5 @@ Future<void> upgrade(
     onDisconnect: onDisconnect,
     onChangesetReceived: onChangesetReceived,
     onChangesetSent: onChangesetSent,
-    verbose: verbose,
   );
 }
